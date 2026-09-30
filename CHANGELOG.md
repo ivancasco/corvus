@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- Skip the v2 output-budget default on ChatGPT/Codex endpoints, including model aliases and variant endpoint overrides, preventing `Unsupported parameter: max_output_tokens` failures in Corvus agents. Resolve endpoint metadata per request; unavailable models leave host defaults unchanged. Preserve explicit hook budgets and the existing default on other routes.
+
 ## 0.10.1 — 2026-09-30
 
 Restores OpenCode v2 support on hosts ≥2.0.4, where 0.10.0 is disabled at startup, and fixes the v2 output-budget hook. OpenCode v1 behaviour, prompts and the state machine are unchanged.

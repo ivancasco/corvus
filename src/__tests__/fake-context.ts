@@ -18,7 +18,7 @@ import type { Rule, SetupContext } from "../v2/types"
  * The cast is the ONLY place fidelity is asserted rather than checked, and it is
  * deliberately narrow: everything the registrars actually touch (`location`,
  * `agent.transform`, `command.transform`, `skill.transform`, `mcp.transform`, `tool.transform`,
- * `permission.hook`, `session.hook`, `session.switchAgent`,
+ * `model.list`, `permission.hook`, `session.hook`, `session.switchAgent`,
  * `session.switchModel`, `session.prompt`, `shell.hook`) is implemented with
  * types DERIVED from `SetupContext`, so an upstream rename breaks compilation
  * here rather than silently passing.
@@ -89,6 +89,8 @@ export type PermissionEvaluation = Parameters<Parameters<SetupContext["permissio
  */
 declare const sessionHook: SetupContext["session"]["hook"]
 export type SessionContextInput = Parameters<Parameters<typeof sessionHook<"context">>[1]>[0]
+
+export type ModelInfo = Awaited<ReturnType<SetupContext["model"]["list"]>>["data"][number]
 
 export type SystemPart = SessionContextInput["system"][number]
 
@@ -203,6 +205,7 @@ export interface EvaluationInput {
 /** Input for driving `session.hook("context")`. Strings become text parts. */
 export interface ContextInput {
   readonly agent: string
+  readonly model?: SessionContextInput["model"]
   readonly system?: readonly string[]
   readonly options?: SessionContextInput["options"]
 }
@@ -219,6 +222,7 @@ export interface FakeContext {
   /** Servers written through `mcp.transform`, each a deep clone of what was set. */
   readonly mcp: Map<string, McpServerConfig>
   readonly tools: Map<string, ToolDefinition>
+  readonly models: ModelInfo[]
   /** Every `session.switchAgent`/`switchModel`/`prompt` call, in order. */
   readonly sessionCalls: SessionCall[]
   /** Mutable host state that is not a draft. */
@@ -239,6 +243,12 @@ export function createFakeContext(directory = FAKE_DIRECTORY): FakeContext {
   const skills = new Map<string, SkillDefinition>()
   const mcp = new Map<string, McpServerConfig>()
   const tools = new Map<string, ToolDefinition>()
+  const models: ModelInfo[] = [{
+    id: "fake-model", modelID: "fake-model", providerID: "fake", name: "Fake model",
+    capabilities: { tools: true, input: ["text"], output: ["text"] },
+    variants: [], time: { released: 0 }, cost: [], status: "active", enabled: true,
+    limit: { context: 128_000, output: 64_000 },
+  }]
   const sessionCalls: SessionCall[] = []
   const state: { defaultAgent: string | undefined } = { defaultAgent: undefined }
   const registrations: FakeRegistration[] = []
@@ -383,6 +393,7 @@ export function createFakeContext(directory = FAKE_DIRECTORY): FakeContext {
     skill: { transform: (callback: (draft: SkillDraft) => void) => recordTransform("skill.transform", skillDraft, callback) },
     mcp: { transform: (callback: (draft: McpDraft) => void) => recordTransform("mcp.transform", mcpDraft, callback) },
     tool: { transform: (callback: (draft: ToolDraft) => void) => recordTransform("tool.transform", toolDraft, callback) },
+    model: { list: async (): ReturnType<SetupContext["model"]["list"]> => ({ location: { directory }, data: models }) },
     permission: { hook: (name: unknown, callback: unknown) => recordHook("permission.hook", name, callback) },
     session: {
       hook: (name: unknown, callback: unknown) => recordHook("session.hook", name, callback),
@@ -406,6 +417,7 @@ export function createFakeContext(directory = FAKE_DIRECTORY): FakeContext {
     skills,
     mcp,
     tools,
+    models,
     sessionCalls,
     state,
     registrations,
@@ -429,7 +441,7 @@ export function createFakeContext(directory = FAKE_DIRECTORY): FakeContext {
       const value: SessionContextInput = {
         sessionID: "ses_fake" as SessionContextInput["sessionID"],
         agent: input.agent as SessionContextInput["agent"],
-        model: {
+        model: input.model ?? {
           providerID: "fake" as SessionContextInput["model"]["providerID"],
           id: "fake-model" as SessionContextInput["model"]["id"],
         },

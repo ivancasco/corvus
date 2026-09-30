@@ -16,3 +16,14 @@ export function resolveOutputBudget({ current, modelLimit }: {
   if (current !== undefined) return undefined
   return Math.min(modelLimit ?? 32_000, 32_000)
 }
+
+/** Codex subscription routes reject output-token caps, even on OpenAI models. */
+export function isCodexEndpoint(baseURL: unknown): boolean {
+  if (typeof baseURL !== "string") return false
+  try {
+    const { pathname } = new URL(baseURL)
+    return /\/backend-api\/codex(?:\/|$)/.test(pathname)
+  } catch {
+    return false
+  }
+}

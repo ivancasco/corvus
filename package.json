@@ -65,9 +65,11 @@
   },
   "devDependencies": {
     "@opencode-ai/plugin": "1.18.3",
+    "@opencode/ai": "2.0.20",
     "@opencode/plugin": "2.0.20",
     "@types/bun": "latest",
     "@types/js-yaml": "^4.0.9",
+    "effect": "4.0.0-rc.112",
     "typescript": "^5.0.0"
   },
   "dependencies": {

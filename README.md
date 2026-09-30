@@ -197,7 +197,7 @@ Your configuration wins on both hosts, by different mechanisms.
 
 These rules apply to the OpenCode configuration Corvus is given by the host. A repository-local `.opencode/opencode.jsonc` is user-local state, not a Corvus package input or a source of plugin defaults.
 
-For Corvus agents only, the plugin preserves any hook-visible output budget (normally already seeded on v1), otherwise sets the smaller of the model output limit and 32,000 tokens. On v2 it reads and writes `options.maxTokens`; the hook exposes the agent ID but only a model reference, so it falls back to 32,000 without a model-limit clamp and can replace a larger unobservable route/model generation default.
+For Corvus agents only, the plugin preserves any hook-visible output budget (normally already seeded on v1), otherwise sets the smaller of the model output limit and 32,000 tokens on v1. On v2 it reads and writes `options.maxTokens`, resolving the selected model and variant against the live model registry. ChatGPT/Codex endpoints (`/backend-api/codex`) receive no Corvus-injected budget because they reject `max_output_tokens`; unavailable model metadata also leaves host defaults unchanged. Other routes retain the 32,000-token fallback without a model-limit clamp, which can replace a larger unobservable route/model generation default. Explicit budgets from configuration or other plugins remain their owners' responsibility; Corvus does not remove them on Codex routes.
 
 ### Customizing Models
 
